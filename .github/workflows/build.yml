@@ -44,14 +44,14 @@ jobs:
           ln -sf "$(which ld64.lld)" "$TOOL/ld64"
           ln -sf "$(which ld64.lld)" "$TOOL/ld64.lld"
           ln -sf "$(which ld64.lld)" "$TOOL/ld"
-          echo "--- toolchain links ---"
           ls -la "$TOOL"
 
       - name: Build package
         run: |
+          set -o pipefail
           export THEOS="$HOME/theos"
           export PATH="$THEOS/bin:$PATH"
-          make package FINALPACKAGE=1 2>&1 | tail -60
+          make package FINALPACKAGE=1 2>&1 | tail -80
           echo "--- artifacts ---"
           ls -la packages/ || true
 
