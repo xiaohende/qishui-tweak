@@ -1,0 +1,9 @@
+Package: com.xiaoyu.qishuiadskip
+Name: QishuiAdSkip
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Skip rewarded video ads in Qishui Music (Luna) and trigger the reward callback directly
+Maintainer: xiaoyu
+Author: xiaoyu
+Section: Tweaks
+Depends: mobilesubstrate
