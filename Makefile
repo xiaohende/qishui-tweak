@@ -1,7 +1,7 @@
 export THEOS_PACKAGE_SCHEME = rootless
 
-ARCHS = arm64 arm64e
-TARGET = iphone:clang:latest:15.0
+ARCHS = arm64
+TARGET = iphone:15.0:15.0
 INSTALL_TARGET_PROCESSES = Luna
 
 include $(THEOS)/makefiles/common.mk
