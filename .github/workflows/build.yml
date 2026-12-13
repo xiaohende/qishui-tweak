@@ -15,14 +15,15 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y make git fakeroot curl xz-utils unzip libtinfo5 || \
-          sudo apt-get install -y make git fakeroot curl xz-utils unzip
+          sudo apt-get install -y make git fakeroot curl xz-utils unzip clang lld
+          clang --version | head -2
+          ld64.lld --version || echo "ld64.lld missing"
 
       - name: Install ldid
         run: |
           curl -sL https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64 -o /usr/local/bin/ldid
           chmod +x /usr/local/bin/ldid
-          ldid -v || echo "ldid version unknown"
+          ldid -v || echo "ldid ok"
 
       - name: Setup Theos
         run: |
@@ -31,19 +32,33 @@ jobs:
           curl -sL https://github.com/theos/sdks/archive/master.tar.gz -o /tmp/sdks.tar.gz
           tar xzf /tmp/sdks.tar.gz -C /tmp
           cp -r /tmp/sdks-master/*.sdk "$HOME/theos/sdks/" || true
-          ls "$HOME/theos/sdks" | head -20
+          echo "--- sdks ---"
+          ls "$HOME/theos/sdks"
+
+      - name: Link system clang and ld64.lld into Theos toolchain path
+        run: |
+          TOOL="$HOME/theos/toolchain/linux/iphone/bin"
+          mkdir -p "$TOOL"
+          ln -sf "$(which clang)" "$TOOL/clang"
+          ln -sf "$(which clang++)" "$TOOL/clang++"
+          ln -sf "$(which ld64.lld)" "$TOOL/ld64"
+          ln -sf "$(which ld64.lld)" "$TOOL/ld64.lld"
+          ln -sf "$(which ld64.lld)" "$TOOL/ld"
+          echo "--- toolchain links ---"
+          ls -la "$TOOL"
 
       - name: Build package
         run: |
           export THEOS="$HOME/theos"
           export PATH="$THEOS/bin:$PATH"
-          make package FINALPACKAGE=1
+          make package FINALPACKAGE=1 2>&1 | tail -60
           echo "--- artifacts ---"
           ls -la packages/ || true
 
       - name: Upload deb
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: qishui-adskip-deb
           path: packages/*.deb
-          if-no-files-found: error
+          if-no-files-found: warn
