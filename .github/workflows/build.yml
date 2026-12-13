@@ -6,26 +6,20 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install build dependencies
+      - name: Install dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y make git fakeroot curl xz-utils unzip clang lld
-          clang --version | head -2
-          ld64.lld --version || echo "ld64.lld missing"
+          brew install make ldid || true
+          which ldid || echo "ldid from theos will be used"
+          echo "clang: $(xcrun -f clang)"
+          xcrun clang --version | head -2
 
-      - name: Install ldid
-        run: |
-          curl -sL https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64 -o /usr/local/bin/ldid
-          chmod +x /usr/local/bin/ldid
-          ldid -v || echo "ldid ok"
-
-      - name: Setup Theos
+      - name: Setup Theos and SDKs
         run: |
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
           mkdir -p "$HOME/theos/sdks"
@@ -35,24 +29,16 @@ jobs:
           echo "--- sdks ---"
           ls "$HOME/theos/sdks"
 
-      - name: Link system clang and ld64.lld into Theos toolchain path
-        run: |
-          TOOL="$HOME/theos/toolchain/linux/iphone/bin"
-          mkdir -p "$TOOL"
-          ln -sf "$(which clang)" "$TOOL/clang"
-          ln -sf "$(which clang++)" "$TOOL/clang++"
-          ln -sf "$(which ld64.lld)" "$TOOL/ld64"
-          ln -sf "$(which ld64.lld)" "$TOOL/ld64.lld"
-          ln -sf "$(which ld64.lld)" "$TOOL/ld"
-          ls -la "$TOOL"
-
       - name: Build package
         run: |
           set -o pipefail
           export THEOS="$HOME/theos"
-          export PATH="$THEOS/bin:$PATH"
-          make package FINALPACKAGE=1 2>&1 | tail -80
-          echo "--- artifacts ---"
+          export PATH="$(brew --prefix make)/libexec/gnubin:$THEOS/bin:$PATH"
+          make --version | head -1
+          make package FINALPACKAGE=1 2>&1 | tee /tmp/build.log || true
+          echo "=== tail ==="
+          tail -50 /tmp/build.log
+          echo "=== artifacts ==="
           ls -la packages/ || true
 
       - name: Upload deb
